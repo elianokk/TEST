@@ -1,5 +1,5 @@
 #!name = OkkPDD Surge
-#!desc = 精简拼多多首页、搜索、商品详情、个人中心与订单，拦截部分推广和上报。 TG 频道与反馈 https://t.me/butaiokk
+#!desc = 精简拼多多首页、搜索、商品详情、个人中心与订单，拦截部分推广和上报。
 #!arguments = hideIconRow:true,hideGrocery:true,hideSubsidy:true
 #!arguments-desc = true 表示隐藏，false 表示显示。依次控制首页顶部图标、多多买菜和百亿补贴入口。
 # v1.53 · 拼多多 8.37.0 · 2026-12-29 · elianokk

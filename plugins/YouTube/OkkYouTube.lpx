@@ -1,5 +1,5 @@
 #!name = OkkYouTube
-#!desc = 精简导航，过滤广告、商品、帖子和片尾推荐，默认优先 4K。 TG 频道与反馈 https://t.me/butaiokk
+#!desc = 精简导航，过滤广告、商品、帖子和片尾推荐，默认优先 4K。
 #!date = 2026-12-30 (v0.4.0) · YouTube 21.51.1
 #!author = elianokk
 #!homepage = https://t.me/butaiokk
@@ -17,9 +17,9 @@ hidePosts = switch,true,type=boolean,tag=移除帖子,desc=隐藏订阅、首页
 request if ${url} ~= /^https:\/\/(?:[\w-]+\.)+googlevideo\.com\/initplayback(?=[?&])(?=.*[?&]source=youtube(?:&|$))(?=.*[?&]c=IOS(?:&|$))(?!.*[?&]opf=1(?:&|$))/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i && ${request.header['Content-Type']} ~= /^application\/x-protobuf\b/i then reject_video(200)
 
 [Script]
-request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(?:get_watch|player)(?:\?|$)/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i then script("https://raw.githubusercontent.com/elianokk/TEST/ccc1bfd64bf8542a09da10c3ca8ddb6a47cb94fb/plugins/YouTube/OkkYouTube.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 播放请求"
-response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(?:get_watch|guide|browse|search|next|get_panel|player|account\/get_setting|player\/ad_break|reel\/(?:reel_watch_sequence|reel_item_watch))(?:\?|$)/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i && ${response.status} == 200 && ${response.header['Content-Type']} ~= /^application\/x-protobuf\b/i then script("https://raw.githubusercontent.com/elianokk/TEST/ccc1bfd64bf8542a09da10c3ca8ddb6a47cb94fb/plugins/YouTube/OkkYouTube.js", {${hideShorts}, ${hideUpload}, ${hideMembers}, ${hidePosts}, ${quality}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 界面净化"
-request if ${url} ~= /^https:\/\/(?:[\w-]+\.)+googlevideo\.com\/videoplayback(?:\?|$)/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i && ${quality} ~= /^\d+p$/ then script("https://raw.githubusercontent.com/elianokk/TEST/ccc1bfd64bf8542a09da10c3ca8ddb6a47cb94fb/plugins/YouTube/OkkYouTube.js", {${quality}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 画质偏好"
+request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(?:get_watch|player)(?:\?|$)/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i then script("https://raw.githubusercontent.com/elianokk/TEST/f079506f1ff2ef63413831f6405496906eb53667/plugins/YouTube/OkkYouTube.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 播放请求"
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(?:get_watch|guide|browse|search|next|get_panel|player|account\/get_setting|player\/ad_break|reel\/(?:reel_watch_sequence|reel_item_watch))(?:\?|$)/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i && ${response.status} == 200 && ${response.header['Content-Type']} ~= /^application\/x-protobuf\b/i then script("https://raw.githubusercontent.com/elianokk/TEST/f079506f1ff2ef63413831f6405496906eb53667/plugins/YouTube/OkkYouTube.js", {${hideShorts}, ${hideUpload}, ${hideMembers}, ${hidePosts}, ${quality}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 界面净化"
+request if ${url} ~= /^https:\/\/(?:[\w-]+\.)+googlevideo\.com\/videoplayback(?:\?|$)/ && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /^com\.google\.ios\.youtube\/\d/i && ${quality} ~= /^\d+p$/ then script("https://raw.githubusercontent.com/elianokk/TEST/f079506f1ff2ef63413831f6405496906eb53667/plugins/YouTube/OkkYouTube.js", {${quality}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 画质偏好"
 
 [Mitm]
 hostname = youtubei.googleapis.com, *.googlevideo.com
