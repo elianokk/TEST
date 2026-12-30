@@ -1,5 +1,5 @@
 // name = OkkAmap
-// desc = 精简首页、搜索、打车、我的、车辆服务与地点详情。保留公交、相册、订单和普通评价。 TG 频道与反馈 https://t.me/butaiokk
+// desc = 精简首页、搜索、打车、我的、车辆服务与地点详情。保留公交、相册、订单和普通评价。
 // date = 2026-12-30 (v0.3.0) · Amap 17.06.1
 // author = elianokk
 // homepage = https://t.me/butaiokk
