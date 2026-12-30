@@ -4,7 +4,7 @@
 // author = elianokk
 // homepage = https://t.me/butaiokk
 // icon = https://raw.githubusercontent.com/elianokk/ruleset/main/icons/YouTube.png
-// loon_version = 3.5.5(1037)
+// loon_version = 3.5.5
 (function () {
   'use strict';
   if (typeof $request !== 'object' || !$request || typeof $request.url !== 'string') return $done({});
