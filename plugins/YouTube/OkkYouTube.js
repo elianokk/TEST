@@ -2,7 +2,7 @@
 // desc = 精简导航，过滤广告、商品、帖子和片尾推荐，默认优先 4K。 TG 频道与反馈 https://t.me/butaiokk
 // date = 2026-12-30 (v0.4.0) · YouTube 21.51.1
 // author = elianokk
-// homepage = https://github.com/elianokk/shiled
+// homepage = https://t.me/butaiokk
 // icon = https://raw.githubusercontent.com/elianokk/ruleset/main/icons/YouTube.png
 // loon_version = 3.5.5
 (function () {
