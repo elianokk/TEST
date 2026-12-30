@@ -3,7 +3,8 @@
 #!arguments = hideIconRow:true,hideGrocery:true,hideSubsidy:true
 #!arguments-desc = true 表示隐藏，false 表示显示。依次控制首页顶部图标、多多买菜和百亿补贴入口。
 # v1.53 · 拼多多 8.37.0 · 2026-12-29 · elianokk
-# 项目 https://github.com/elianokk/shiled
+# 主页 不太Okk https://t.me/butaiokk
+# 仓库 https://github.com/elianokk/shiled
 # 图标 https://raw.githubusercontent.com/elianokk/ruleset/main/icons/PDD.png
 # 语法按 Surge iOS 6.1.1 核对。原生 jq 的语法起点为 iOS 5.14.0 / Mac 5.9.0。
 # 响应脚本使用 WebView。最低可用系统和版本以真机结果为准。

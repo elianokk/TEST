@@ -3,7 +3,8 @@
 #!arguments=hideIconRow:true,hideGrocery:true,hideSubsidy:true
 #!arguments-desc=true 表示隐藏，false 表示显示。依次控制首页顶部图标、多多买菜和百亿补贴入口。
 # v1.53 · 拼多多 8.37.0 · 2026-12-30 · elianokk
-# 项目 https://github.com/elianokk/shiled
+# 主页 不太Okk https://t.me/butaiokk
+# 仓库 https://github.com/elianokk/shiled
 # 图标 https://raw.githubusercontent.com/elianokk/ruleset/main/icons/PDD.png
 # Clash Apple / Shadowrocket / Surge。启用脚本和 HTTPS 解密。与 Surge 专用版二选一。
 
