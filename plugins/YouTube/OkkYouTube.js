@@ -1,10 +1,10 @@
 // name = OkkYouTube
 // desc = 精简顶部导航与底部入口，过滤播放广告、商品推广、帖子、会员专享视频及片尾推荐，优化画中画，播放画质默认 4K，同档优先最高帧率
-// date = 2026-12-30 (v0.4.0) · YouTube 21.51.1
+// date = 2026-12-31 (v0.4.0) · YouTube 21.51.1
 // author = elianokk
 // homepage = https://t.me/butaiokk
 // icon = https://raw.githubusercontent.com/elianokk/ruleset/main/icons/YouTube.png
-// loon_version = 3.5.5
+// loon_version = 3.5.5(1037)
 (function () {
   'use strict';
   if (typeof $request !== 'object' || !$request || typeof $request.url !== 'string') return $done({});
@@ -171,37 +171,35 @@
       const rows = fields(bar).filter(f => f.n === 1 && f.w === 2).map(f => f.v);
       if (rows.length !== 6) return bar;
       const tabs = rows.map(row => {
-        const field = uniqueField(fields(row), TAB);
-        return field && field.v;
+        const tab = uniqueBytes(fields(row), TAB);
+        if (!tab) return;
+        const parts = fields(tab), selected = uniqueField(parts, 3, 0)?.x;
+        if (selected !== 0 && selected !== 1) return;
+        return { row, tab, selected, id: string(uniquePath(tab, [1, 48687626, 2])), key: string(uniqueBytes(parts, 11)) };
       });
-      if (tabs.some(t => !t)) return bar;
-      const byId = id => tabs.find(t => string(read(t, [1, 48687626, 2])) === id);
-      const byKey = id => tabs.find(t => string(read(t, [11])) === id);
+      if (tabs.some(t => !t) || tabs.filter(t => t.selected).length > 1) return bar;
+      const byId = id => tabs.find(t => t.id === id);
+      const byKey = key => tabs.find(t => t.key === key);
       const home = byId('FEwhat_to_watch'), music = byKey('ATTRIBUTE_FILTER_TYPE_MUSIC_BROAD');
       const sub = byId('FEsubscriptions'), more = byKey('ATTRIBUTE_FILTER_TYPE_BROWSE_FEED_MORE');
       const live = byId('FElive_mini_app'), podcasts = byId('FEpodcasts_destination');
       if (!home || !sub || !music || !more || !live || !podcasts) return bar;
       if (new Set([home, sub, music, more, live, podcasts]).size !== 6) return bar;
-      if (![live, podcasts].every(t => {
-        const token = read(t, LOADER);
-        return value(t, 3) === 0 && token && sameBytes(token, continuation(read(t, [1, 48687626])));
-      })) return bar;
-      const targets = new Map();
-      at(more, [4, 49399797, 1, ROWS, 1].concat(MENU), item => {
-        const action = read(item, ACTION);
-        const id = string(read(action, [48687626, 2]));
-        if (id === 'FEhype_leaderboard' || id === 'FEstorefront') {
-          const title = read(item, [1, 1]);
-          targets.set(id, targets.has(id) || !string(title) ? null : { action, title });
+      const token = uniquePath(podcasts.tab, LOADER);
+      if (podcasts.selected || more.selected || !token ||
+          !sameBytes(token, continuation(read(podcasts.tab, [1, 48687626])))) return bar;
+      let rank;
+      at(more.tab, [4, 49399797, 1, ROWS, 1].concat(MENU), item => {
+        const action = uniquePath(item, ACTION);
+        if (action && string(uniquePath(action, [48687626, 2])) === 'FEhype_leaderboard') {
+          const title = uniquePath(item, [1, 1]);
+          rank = rank === undefined && string(title).trim() ? { action, title } : null;
         }
         return item;
       });
-      const rank = targets.get('FEhype_leaderboard'), film = targets.get('FEstorefront');
-      if (!rank || film === null) return bar;
-      const row = t => rows[tabs.indexOf(t)];
-      const replace = (tab, entry) => at(row(tab), [TAB], () => destinationTab(tab, entry));
-      const ordered = [row(home), row(music), row(sub), replace(live, rank)];
-      if (film) ordered.push(replace(podcasts, film));
+      if (!rank) return bar;
+      const ordered = [home.row, sub.row, music.row, live.row,
+        at(podcasts.row, [TAB], () => destinationTab(podcasts.tab, rank))];
       let index = 0;
       return at(bar, [1], () => ordered[index++] || DROP);
     });
@@ -283,14 +281,12 @@
     return value(badge, 3) === 13 && /\/star_circle_\d+pt$/.test(string(read(badge, [7])));
   }
   const SHELF_CELL = [2, 36905, 1, 1, 168777401];
-  function homeMovies(shelf) {
-    if (endpoint !== 'browse' || !contains(shelf, 'movie_card.eml')) return false;
-    const items = fields(shelf).filter(f => f.n === 17);
-    return items.length && items.every(f => {
-      const cell = f.w === 2 && read(f.v, SHELF_CELL);
-      return typeOfCard(cell, []) === 'movie_card' &&
-        string(read(cell, [5, 310931346, 1, 5, 169495254, 462702848, 1, 2, 11])) === 'FEwhat_to_watch';
-    });
+  function movieRecommendation(model) {
+    if (!model) return false;
+    const row = fields(model);
+    if (uniqueField(row, 48, 0)?.x !== 1 || row.some(f => f.n === 19)) return false;
+    return string(uniquePath(model, [1, 3, 5].concat(BROWSE_ID))) === 'FEstorefront' &&
+      /^[\w-]{11}$/.test(string(uniquePath(model, [4, 169495254, 462702848, 1, 48687757, 1])));
   }
   function horizontalShelf(shelf, mode) {
     if (memberBadge(read(shelf, [1, 47, 1147])) &&
@@ -298,11 +294,12 @@
     const games = string(read(shelf, [1, 4].concat(BROWSE_ID))) === 'FEmini_app_destination';
     shelf = cleanList(shelf, [17], item => {
       const name = typeOfCard(item, SHELF_CELL);
+      if (name === 'movie_card' && endpoint === 'browse' && (!mode.page || mode.page === 'FEwhat_to_watch') &&
+          string(uniquePath(item, SHELF_CELL.concat(5, 310931346, 1, 5, 169495254, 462702848, 1, 2, 11))) === 'FEwhat_to_watch') return DROP;
       if (!name && mode.posts && hideLockup(read(item, [2, 8179]), mode, false)) return DROP;
       return (games && name === 'mini_game_card') || hideFeedCard(item, name, mode, SHELF_CELL) ? DROP : item;
     });
-    if (shelf === DROP || homeMovies(shelf)) return DROP;
-    if (mode.keepShorts) return shelf;
+    if (shelf === DROP || mode.keepShorts) return shelf;
     return at(shelf, [9], entry => {
       const icon = string(read(entry, [1, 1, 19]));
       return /\/shorts_(?:empty_)?\d+pt$/.test(icon) && read(entry, [6, 169495254]) ? DROP : entry;
@@ -352,8 +349,9 @@
     if (!mode.keepShorts) {
       if (/^(?:shorts(?:_(?:shelf|video_cell|pivot_item|lockup(?:_view_model)?|grid))?|reel_(?:item|shelf))$/.test(name)) return DROP;
       if (name === 'video_lockup_with_attachment') {
-        const model = read(card, MODEL.concat(232954548, 18));
+        const model = uniquePath(card, MODEL.concat(232954548, 18));
         if (value(model, 19) === 3 && opensReel(read(model, [4]))) return DROP;
+        if ((mode.page === 'FEwhat_to_watch' || watchFeed) && movieRecommendation(model)) return DROP;
       }
     }
     if (watchFeed) {
@@ -669,6 +667,17 @@
     const f = uniqueField(list, n);
     if (f && f.v.length) return f.v;
   }
+  function uniquePath(data, path) {
+    try {
+      for (const n of path) {
+        data = uniqueBytes(fields(data), n);
+        if (!data) return;
+      }
+      return data;
+    } catch (error) {
+      if (error.message === 'budget') throw error;
+    }
+  }
   function pipStatus(data, root) {
     const field = uniqueBytes(root, 2);
     if (!field) return data;
@@ -732,6 +741,7 @@
     const original = data;
     const isPostPage = id => /^(?:FEcommunity_page|FEpost_home|FEpost_detail)$/.test(id);
     const mode = (id, key) => ({
+      page: id || key,
       keepShorts: id === 'FEshorts' || key === 'FEshorts',
       posts: feedMode.posts && !isPostPage(id) && !isPostPage(key)
     });
@@ -849,6 +859,8 @@
     if (!abr[18] || !abr[19] || !abr[38] || abr[26] !== 1 || abr[30] || abr[40] !== 3) return data;
     const visibility = abr[34], playerState = abr[44];
     if (![undefined, 0, 2].includes(visibility) || ![undefined, 2, 3].includes(playerState)) return data;
+    if (visibility === 0 && playerState === 3 && Math.max(abr[18], abr[19]) <= 640 &&
+        Math.min(abr[18], abr[19]) <= 360) return data;
     const selected = selectedFormats(config, height);
     if (!selected && abr[21] === height) return data;
     const out = edit(data, f => {
@@ -867,11 +879,8 @@
 
   function playbackRequest(data) {
     const path = endpoint === 'get_watch' ? [2, 4, 1] : [4, 1];
-    let context = data;
-    for (const n of path) {
-      context = uniqueBytes(fields(context), n);
-      if (!context) return data;
-    }
+    const context = uniquePath(data, path);
+    if (!context) return data;
     const args = fields(context);
     if (args.some(f => f.n === 50) || !/^video_format=[^&]+&sdkv=[^&]+&output=[^&]+$/.test(string(uniqueBytes(args, 12)))) return data;
     data = at(data, [1, 9], signals => string(read(signals, [1, 1])) === 'ms' ? DROP : signals);
