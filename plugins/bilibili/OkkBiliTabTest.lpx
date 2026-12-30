@@ -1,0 +1,14 @@
+#!name = OkkBiliTabTest
+#!desc = 在国际版首页的直播、推荐、热门后追加游戏标签，保留原有默认页和底栏
+#!date = 2026-12-31 (v0.1.0) · 哔哩哔哩国际版 6.11.1
+#!author = elianokk
+#!homepage = https://t.me/butaiokk
+#!icon = https://raw.githubusercontent.com/elianokk/ruleset/main/icons/BiliBili.png
+#!loon_version = 3.5.5
+
+[Rewrite]
+# 97008 为本次测试自定义的标签编号。游戏分区 1008 能否在国际版首页加载有待实测。
+response if ${url} ~= /^https:\/\/app[.]bilibili[.]com\/x\/resource\/show\/tab\/v2[?](?!(?:[^&#]*&)*(build|mobi_app)=[^&#]*&(?:[^&#]*&)*\1=)(?:[^&#]*&)*mobi_app=iphone_i(?:&|$)/ && ${request.method} == "GET" && ${response.status} == 200 && ${request.header['User-Agent']} ~= /\bbili-overseas\/[0-9]+\b.*\bmobi_app\/iphone_i\b/i then response.json.jq(". as $original | try ( .data.tab as $tabs | if .code==0 and ($tabs|type)==\"array\" and ($tabs|map(.pos))==[1,2,3] and ($tabs|map(.uri|split(\"?\")[0]|rtrimstr(\"/\"))|sort)==[\"bilibili://live/home\",\"bilibili://pegasus/hottopic\",\"bilibili://pegasus/promo\"] and ($tabs|unique_by(.id)|length)==3 and ($tabs|unique_by(.tab_id)|length)==3 and all($tabs[]; (.id|type)==\"number\" and .id!=97008 and all(.name,.tab_id;type==\"string\" and length>0) and .name!=\"游戏\" and .tab_id!=\"okk_97008\") then .data.tab += [{id:97008,name:\"游戏\",uri:\"bilibili://main/regionv2/detail/1008\",tab_id:\"okk_97008\",pos:4}] else . end ) catch $original")
+
+[Mitm]
+hostname = app.bilibili.com
