@@ -1,5 +1,5 @@
 // name = OkkYouTube
-// desc = 精简导航，过滤广告、商品、帖子和片尾推荐，默认优先 4K。
+// desc = 精简顶部导航与底部入口，过滤播放广告、商品推广、帖子、会员专享视频及片尾推荐，优化画中画，播放画质默认 4K，同档优先最高帧率
 // date = 2026-12-30 (v0.4.0) · YouTube 21.51.1
 // author = elianokk
 // homepage = https://t.me/butaiokk
