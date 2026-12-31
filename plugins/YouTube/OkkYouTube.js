@@ -149,6 +149,31 @@
     }
     return utf8(s);
   }
+  const LIVE = 'FElive_mini_app';
+  function liveRequest(data) {
+    const region = typeof opt.liveRegion === 'string' &&
+      ({ 香港: 'HK', 台湾: 'TW', 新加坡: 'SG', 马来西亚: 'MY', 美国: 'US' })[opt.liveRegion];
+    if (typeof region !== 'string') return data;
+    const root = fields(data);
+    let destination = uniqueBytes(root, 2);
+    if (root.some(f => f.n === 7)) {
+      const token = uniqueBytes(root, 7);
+      if (!token || token.length > 16384 || root.some(f => f.n === 2)) return data;
+      const encoded = decodeURIComponent(String.fromCharCode(...token));
+      if (!/^[A-Za-z0-9_-]+={0,2}$/.test(encoded)) return data;
+      const route = typeof Uint8Array.fromBase64 === 'function'
+        ? Uint8Array.fromBase64(encoded, { alphabet: 'base64url' })
+        : Uint8Array.from(atob(encoded.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      destination = uniquePath(route, [80226972, 2]);
+    }
+    if (string(destination) !== LIVE) return data;
+    const context = uniqueBytes(root, 1);
+    const gl = context && uniquePath(context, [1, 2]), current = string(gl);
+    if (!/^[A-Z]{2}$/.test(current) || current === region) return data;
+    const out = new Uint8Array(data);
+    out.set(utf8(region), gl.byteOffset - data.byteOffset);
+    return out;
+  }
   const EML = [153515154, 172660663, 1, 168777401];
   const MODEL = EML.concat(5);
   const ELEMENT = MODEL.concat(413471385, 1);
@@ -182,7 +207,7 @@
       const byKey = key => tabs.find(t => t.key === key);
       const home = byId('FEwhat_to_watch'), music = byKey('ATTRIBUTE_FILTER_TYPE_MUSIC_BROAD');
       const sub = byId('FEsubscriptions'), more = byKey('ATTRIBUTE_FILTER_TYPE_BROWSE_FEED_MORE');
-      const live = byId('FElive_mini_app'), podcasts = byId('FEpodcasts_destination');
+      const live = byId(LIVE), podcasts = byId('FEpodcasts_destination');
       if (!home || !sub || !music || !more || !live || !podcasts) return bar;
       if (new Set([home, sub, music, more, live, podcasts]).size !== 6) return bar;
       const token = uniquePath(podcasts.tab, LOADER);
@@ -678,30 +703,44 @@
       if (error.message === 'budget') throw error;
     }
   }
-  function pipStatus(data, root) {
+  const PLAYBACK_CONFIG = [215771584, 2, 4];
+  function playbackStatus(data) {
+    const root = fields(data);
     const field = uniqueBytes(root, 2);
     if (!field) return data;
-    const status = fields(field), code = uniqueField(status, 1, 0), renderer = uniqueBytes(status, 21);
-    if (!code || code.x !== 0 || !renderer) return data;
-    const parts = fields(renderer);
-    if (parts.length !== 1 || parts[0].n !== 151635310 || parts[0].w !== 2) return data;
-    const flags = parts[0].v;
-    if (flags.length !== 2 || flags[0] !== 32 || flags[1] !== 0) return data;
-    const details = uniqueBytes(root, 11), streams = uniqueBytes(root, 4);
-    if (!details || !streams || !uniqueBytes(root, 15) || !/^[\w-]{11}$/.test(string(uniqueBytes(fields(details), 1)))) return data;
-    const video = fields(streams).some(f => {
-      if (f.n !== 3 || f.w !== 2) return false;
-      const format = fields(f.v), id = uniqueField(format, 1, 0), height = uniqueField(format, 8, 0);
-      return id && id.x > 0 && height && height.x > 0 && /^video\/[\w.+-]+(?:;|$)/.test(string(uniqueBytes(format, 5)));
-    });
+    const status = fields(field), code = uniqueField(status, 1, 0);
+    if (!code || code.x !== 0) return data;
+    const missingBackground = !status.some(f => f.n === 11);
+    const renderer = uniqueBytes(status, 21);
+    const parts = renderer && fields(renderer);
+    const flags = parts && parts.length === 1 && uniqueBytes(parts, 151635310);
+    const shortPip = flags && flags.length === 2 && flags[0] === 32 && flags[1] === 0;
+    if (!shortPip && !missingBackground) return data;
+    const details = uniqueBytes(root, 11), streams = uniqueBytes(root, 4), config = uniqueBytes(root, 15);
+    if (!details || !streams || !config || !/^[\w-]{11}$/.test(string(uniqueBytes(fields(details), 1)))) return data;
+    let video = false, audio = false;
+    for (const f of fields(streams)) {
+      if (f.n !== 3 || f.w !== 2) continue;
+      const format = fields(f.v);
+      if (!(uniqueField(format, 1, 0)?.x > 0)) continue;
+      const mime = string(uniqueBytes(format, 5));
+      if (/^audio\/[\w.+-]+(?:;|$)/.test(mime) && !format.some(p => p.n === 7 || p.n === 8)) audio = true;
+      if (/^video\/[\w.+-]+(?:;|$)/.test(mime) && uniqueField(format, 8, 0)?.x > 0) video = true;
+      if (video && (audio || !missingBackground)) break;
+    }
     if (!video) return data;
-    return at(data, [2, 21, 151635310], () => new Uint8Array([8, 1, 32, 0, 48, 0, 64, 1]));
+    let next = field;
+    if (shortPip) next = at(next, [21, 151635310], () => new Uint8Array([8, 1, 32, 0, 48, 0, 64, 1]));
+    if (missingBackground && audio && uniquePath(config, PLAYBACK_CONFIG)) {
+      next = join([next, bytes(11, bytes(64657230, new Uint8Array([8, 1])))]);
+    }
+    return next === field ? data : at(data, [2], () => next);
   }
   function player(data) {
     if (!read(data, [4]) || !read(data, [11, 1])) return data;
-    const config = read(data, [15, 215771584, 2, 4]);
+    const config = read(data, [15, ...PLAYBACK_CONFIG]);
     if (config && config.length) {
-      try { data = pipStatus(data, fields(data)); } catch (_) { /* 未知状态不影响原有净化 */ }
+      try { data = playbackStatus(data); } catch (_) { /* 未知状态不影响原有净化 */ }
     }
     data = at(data, [4], streams => preferFrames(streams, config));
     data = at(data, [32], box => filterScreen(box, 106301526, 1, creatorCard));
@@ -895,6 +934,7 @@
   function transform(data) {
     if (!matchesClient()) return data;
     if (!reply) {
+      if (url === 'https://youtubei.googleapis.com/youtubei/v1/browse') return liveRequest(data);
       if (/^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(?:player|get_watch)$/.test(url)) return playbackRequest(data);
       return preferQuality(data);
     }
